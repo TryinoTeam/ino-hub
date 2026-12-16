@@ -1,0 +1,561 @@
+{
+  "id": "tryino_klaviyo",
+  "name": "Klaviyo",
+  "vendor": "Tryino",
+  "category": "MARKETING",
+  "version": "1.0.0",
+  "schemaVersion": 1,
+  "supportLevel": "beta",
+  "description": "Loyalty profiles and events to Klaviyo with the firm's own private API key; unsubscribes and deletions follow.",
+  "docsUrl": "https://developers.klaviyo.com/en/reference/api_overview",
+  "requires": [
+    "marketing",
+    "marketing.consent",
+    "marketing.constants",
+    "rateLimit"
+  ],
+  "settings": [
+    {
+      "key": "apiUrl",
+      "label": "API address",
+      "type": "url",
+      "required": true,
+      "pattern": "^https://a\\.klaviyo\\.com/?$",
+      "fixed": true,
+      "description": "Enter https://a.klaviyo.com"
+    },
+    {
+      "key": "revision",
+      "label": "API revision",
+      "type": "choice",
+      "required": true,
+      "default": "2025-10-15",
+      "choices": [
+        "2025-10-15"
+      ],
+      "description": "The Klaviyo API version this connector was tested with."
+    }
+  ],
+  "auth": {
+    "kinds": [
+      "HEADER"
+    ],
+    "headerName": "Authorization"
+  },
+  "request": {
+    "baseUrlSetting": "apiUrl",
+    "headers": {
+      "revision": "{{$settings.revision}}"
+    },
+    "timeoutSeconds": 30,
+    "rateLimit": {
+      "perSecond": 10,
+      "perMinute": 600
+    }
+  },
+  "marketing": {
+    "processor": "Klaviyo, Inc.",
+    "country": "US",
+    "purpose": "Sending loyalty profiles and events for marketing messages",
+    "capabilities": {
+      "readsSubscription": false,
+      "requiresContact": true
+    },
+    "profile": {
+      "propertyNames": "as_is",
+      "unsetValue": null
+    },
+    "consent": [
+      {
+        "path": "data.attributes.profiles.data[*].attributes.subscriptions.email.marketing.consent",
+        "channel": "EMAIL",
+        "value": "UNSUBSCRIBED"
+      },
+      {
+        "path": "data.attributes.profiles.data[*].attributes.subscriptions.sms.marketing.consent",
+        "channel": "SMS",
+        "value": "UNSUBSCRIBED"
+      }
+    ],
+    "constants": {
+      "profile": "profile",
+      "event": "event",
+      "metric": "metric",
+      "deletionJob": "data-privacy-deletion-job",
+      "unsubscribeJob": "profile-subscription-bulk-delete-job",
+      "unsubscribed": "UNSUBSCRIBED"
+    },
+    "eventNames": {
+      "member.enrolled": "Loyalty Member Enrolled",
+      "points.earned": "Points Earned",
+      "points.redeemed": "Points Redeemed",
+      "points.adjusted": "Points Adjusted",
+      "points.expiring": "Points Expiring Soon",
+      "points.expired": "Points Expired",
+      "tier.upgraded": "Tier Upgraded",
+      "tier.downgraded": "Tier Downgraded",
+      "tier.changed": "Tier Changed",
+      "tier.downgrade_scheduled": "Tier Downgrade Scheduled",
+      "tier.downgrade_cancelled": "Tier Downgrade Cancelled",
+      "reward.issued": "Reward Earned",
+      "reward.redeemed": "Reward Redeemed",
+      "reward.reinstated": "Reward Reinstated",
+      "reward.cancelled": "Reward Cancelled",
+      "reward.expired": "Reward Expired",
+      "reward.expiring": "Reward Expiring Soon",
+      "referral.joined": "Referral Started",
+      "referral.completed": "Referral Completed",
+      "referral.milestone": "Referral Milestone Reached",
+      "game.reward": "Game Reward Earned",
+      "birthday": "Loyalty Birthday",
+      "purchase.completed": "Placed Order",
+      "purchase.returned": "Refunded Order",
+      "purchase.cancelled": "Cancelled Order"
+    },
+    "operations": {
+      "upsertProfile": {
+        "request": {
+          "method": "POST",
+          "path": "/api/profile-import",
+          "body": {
+            "data": {
+              "object": {
+                "type": {
+                  "from": "$vars.profile"
+                },
+                "id": {
+                  "from": "$root.profile.remoteProfileId",
+                  "omit_if_null": true
+                },
+                "attributes": {
+                  "object": {
+                    "external_id": {
+                      "from": "$root.profile.customerId"
+                    },
+                    "email": {
+                      "from": "$root.profile.contact.email",
+                      "omit_if_null": true
+                    },
+                    "phone_number": {
+                      "from": "$root.profile.contact.phone",
+                      "omit_if_null": true
+                    },
+                    "first_name": {
+                      "from": "$root.profile.contact.firstName",
+                      "omit_if_null": true
+                    },
+                    "last_name": {
+                      "from": "$root.profile.contact.lastName",
+                      "omit_if_null": true
+                    },
+                    "properties": {
+                      "from": "$root.profile.attributes"
+                    }
+                  }
+                },
+                "meta": {
+                  "object": {
+                    "patch_properties": {
+                      "object": {
+                        "unset": {
+                          "from": "$root.profile.unset"
+                        }
+                      }
+                    }
+                  },
+                  "when": {
+                    "path": "$root.profile.unset",
+                    "op": "truthy"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "outcomes": [
+          {
+            "status": [
+              400,
+              409,
+              422
+            ],
+            "result": "member",
+            "errorCode": "PROFILE_REFUSED_{status}"
+          },
+          {
+            "status": [
+              401,
+              403
+            ],
+            "result": "connection",
+            "errorCode": "PERMISSION_MISSING"
+          }
+        ],
+        "remoteProfileId": {
+          "from": "$root.response.data.id"
+        }
+      },
+      "trackEvent": {
+        "request": {
+          "method": "POST",
+          "path": "/api/events",
+          "body": {
+            "data": {
+              "object": {
+                "type": {
+                  "from": "$vars.event"
+                },
+                "attributes": {
+                  "object": {
+                    "properties": {
+                      "from": "$root.event.properties"
+                    },
+                    "time": {
+                      "from": "$root.event.time"
+                    },
+                    "unique_id": {
+                      "from": "$root.event.outboxId"
+                    },
+                    "value": {
+                      "from": "$root.event.properties.value",
+                      "omit_if_null": true,
+                      "when": {
+                        "any": [
+                          {
+                            "path": "$root.event.sourceName",
+                            "op": "eq",
+                            "value": "purchase.completed"
+                          },
+                          {
+                            "path": "$root.event.sourceName",
+                            "op": "eq",
+                            "value": "purchase.returned"
+                          },
+                          {
+                            "path": "$root.event.sourceName",
+                            "op": "eq",
+                            "value": "purchase.cancelled"
+                          }
+                        ]
+                      }
+                    },
+                    "value_currency": {
+                      "from": "$root.event.properties.currency",
+                      "omit_if_null": true,
+                      "when": {
+                        "any": [
+                          {
+                            "path": "$root.event.sourceName",
+                            "op": "eq",
+                            "value": "purchase.completed"
+                          },
+                          {
+                            "path": "$root.event.sourceName",
+                            "op": "eq",
+                            "value": "purchase.returned"
+                          },
+                          {
+                            "path": "$root.event.sourceName",
+                            "op": "eq",
+                            "value": "purchase.cancelled"
+                          }
+                        ]
+                      }
+                    },
+                    "metric": {
+                      "object": {
+                        "data": {
+                          "object": {
+                            "type": {
+                              "from": "$vars.metric"
+                            },
+                            "attributes": {
+                              "object": {
+                                "name": {
+                                  "from": "$root.event.name"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "profile": {
+                      "object": {
+                        "data": {
+                          "object": {
+                            "type": {
+                              "from": "$vars.profile"
+                            },
+                            "id": {
+                              "from": "$root.remoteProfileId"
+                            },
+                            "attributes": {
+                              "object": {}
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "outcomes": [
+          {
+            "status": [
+              400,
+              409,
+              422
+            ],
+            "result": "member",
+            "errorCode": "EVENT_REFUSED_{status}"
+          },
+          {
+            "status": [
+              401,
+              403
+            ],
+            "result": "connection",
+            "errorCode": "PERMISSION_MISSING"
+          }
+        ]
+      },
+      "unsubscribe": {
+        "when": {
+          "path": "$root.unsubscribe.hasContact",
+          "op": "eq",
+          "value": true
+        },
+        "request": {
+          "method": "POST",
+          "path": "/api/profile-subscription-bulk-delete-jobs",
+          "body": {
+            "data": {
+              "object": {
+                "type": {
+                  "from": "$vars.unsubscribeJob"
+                },
+                "attributes": {
+                  "object": {
+                    "profiles": {
+                      "object": {
+                        "data": {
+                          "concat": [
+                            {
+                              "object": {
+                                "type": {
+                                  "from": "$vars.profile"
+                                },
+                                "id": {
+                                  "from": "$root.remoteProfileId"
+                                },
+                                "attributes": {
+                                  "object": {
+                                    "email": {
+                                      "from": "$root.unsubscribe.contact",
+                                      "when": {
+                                        "path": "$root.unsubscribe.channel",
+                                        "op": "eq",
+                                        "value": "EMAIL"
+                                      }
+                                    },
+                                    "phone_number": {
+                                      "from": "$root.unsubscribe.contact",
+                                      "when": {
+                                        "path": "$root.unsubscribe.channel",
+                                        "op": "eq",
+                                        "value": "SMS"
+                                      }
+                                    },
+                                    "subscriptions": {
+                                      "object": {
+                                        "email": {
+                                          "object": {
+                                            "marketing": {
+                                              "object": {
+                                                "consent": {
+                                                  "from": "$vars.unsubscribed"
+                                                }
+                                              }
+                                            }
+                                          },
+                                          "when": {
+                                            "path": "$root.unsubscribe.channel",
+                                            "op": "eq",
+                                            "value": "EMAIL"
+                                          }
+                                        },
+                                        "sms": {
+                                          "object": {
+                                            "marketing": {
+                                              "object": {
+                                                "consent": {
+                                                  "from": "$vars.unsubscribed"
+                                                }
+                                              }
+                                            }
+                                          },
+                                          "when": {
+                                            "path": "$root.unsubscribe.channel",
+                                            "op": "eq",
+                                            "value": "SMS"
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "outcomes": [
+          {
+            "status": [
+              401,
+              403
+            ],
+            "result": "connection",
+            "errorCode": "PERMISSION_MISSING"
+          }
+        ]
+      },
+      "deleteProfile": {
+        "request": {
+          "method": "POST",
+          "path": "/api/data-privacy-deletion-jobs",
+          "body": {
+            "data": {
+              "object": {
+                "type": {
+                  "from": "$vars.deletionJob"
+                },
+                "attributes": {
+                  "object": {
+                    "profile": {
+                      "object": {
+                        "data": {
+                          "object": {
+                            "type": {
+                              "from": "$vars.profile"
+                            },
+                            "id": {
+                              "from": "$root.remoteProfileId"
+                            },
+                            "attributes": {
+                              "object": {}
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "outcomes": [
+          {
+            "status": [
+              404
+            ],
+            "result": "already_gone"
+          }
+        ]
+      },
+      "unsetProperties": {
+        "request": {
+          "method": "PATCH",
+          "path": "/api/profiles/{{$root.remoteProfileId}}",
+          "body": {
+            "data": {
+              "object": {
+                "type": {
+                  "from": "$vars.profile"
+                },
+                "id": {
+                  "from": "$root.remoteProfileId"
+                },
+                "attributes": {
+                  "object": {}
+                },
+                "meta": {
+                  "object": {
+                    "patch_properties": {
+                      "object": {
+                        "unset": {
+                          "from": "$root.unset.names"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "outcomes": [
+          {
+            "status": [
+              404,
+              410
+            ],
+            "result": "gone"
+          },
+          {
+            "status": [
+              400,
+              409,
+              422
+            ],
+            "result": "member",
+            "errorCode": "UNSET_REFUSED_{status}"
+          }
+        ]
+      },
+      "profileExists": {
+        "request": {
+          "method": "GET",
+          "path": "/api/profiles/{{$root.remoteProfileId}}"
+        },
+        "outcomes": [
+          {
+            "status": [
+              404
+            ],
+            "result": "success"
+          }
+        ],
+        "exists": "2xx"
+      },
+      "verify": {
+        "request": {
+          "method": "GET",
+          "path": "/api/metrics"
+        },
+        "outcomes": [
+          {
+            "status": [
+              401,
+              403
+            ],
+            "result": "connection",
+            "errorCode": "PERMISSION_MISSING"
+          }
+        ]
+      }
+    }
+  }
+}
