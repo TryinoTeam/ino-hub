@@ -1,0 +1,24 @@
+{
+  "id": "tryino_klaviyo",
+  "name": "Klaviyo",
+  "kind": "marketing",
+  "contract": 1,
+  "runtime": "definition",
+  "category": "MARKETING",
+  "platform": "Klaviyo",
+  "vendor": "Tryino",
+  "description": "Loyalty profiles and events to Klaviyo with your own private API key. Unsubscribes and deletions follow. Runs inside Ino Loyalty; there is nothing to host.",
+  "languages": [],
+  "license": "MIT",
+  "version": "1.0.0",
+  "suite": "marketing",
+  "approvedAt": "2026-12-16T10:11:57Z",
+  "reviewer": "Tryino",
+  "source": {
+    "repository": "https://github.com/TryinoTeam/ino-hub",
+    "commit": "b4f4c8a5d3af157588bf07132449d5aea431dc87",
+    "tag": "",
+    "mirror": "https://github.com/TryinoTeam/ino-hub",
+    "path": "definitions/tryino_klaviyo/connector.json"
+  }
+}
