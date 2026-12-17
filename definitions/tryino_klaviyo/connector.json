@@ -3,15 +3,17 @@
   "name": "Klaviyo",
   "vendor": "Tryino",
   "category": "MARKETING",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "schemaVersion": 1,
   "supportLevel": "beta",
-  "description": "Loyalty profiles and events to Klaviyo with the firm's own private API key; unsubscribes and deletions follow. Unsubscribes made in Klaviyo and what members do there (opened an e-mail, clicked a link) come back to Ino.",
+  "description": "Loyalty profiles and events to Klaviyo with the firm's own private API key; unsubscribes and deletions follow. Unsubscribes made in Klaviyo and what members do there (opened an e-mail, clicked a link) come back to Ino. Ready-made flows (as drafts) and segments can be created in Klaviyo with one click.",
   "docsUrl": "https://developers.klaviyo.com/en/reference/api_overview",
   "requires": [
     "marketing",
     "marketing.listUnsubscribes",
     "marketing.toolEvents",
+    "marketing.toolEvents.details",
+    "marketing.templates",
     "marketing.consent",
     "marketing.constants",
     "rateLimit"
@@ -97,6 +99,7 @@
       "tier.upgraded": "Tier Upgraded",
       "tier.downgraded": "Tier Downgraded",
       "tier.changed": "Tier Changed",
+      "tier.approaching": "Tier Approaching",
       "tier.downgrade_scheduled": "Tier Downgrade Scheduled",
       "tier.downgrade_cancelled": "Tier Downgrade Cancelled",
       "reward.issued": "Reward Earned",
@@ -171,7 +174,562 @@
         "sourceKind": "klaviyo"
       }
     ],
+    "templates": [
+      {
+        "key": "WELCOME",
+        "kind": "FLOW",
+        "name": "Welcome to the program",
+        "names": {
+          "tr": "Programa hoş geldin",
+          "de": "Willkommen im Programm",
+          "fr": "Bienvenue dans le programme"
+        },
+        "events": [
+          "member.enrolled"
+        ],
+        "sourceKind": "api",
+        "texts": {
+          "en": {
+            "name": "Loyalty · Welcome to the program",
+            "email": "Welcome",
+            "subject": "Welcome to our rewards program",
+            "preview": "Your points start with your next purchase."
+          },
+          "tr": {
+            "name": "Sadakat · Programa hoş geldin",
+            "email": "Hoş geldin",
+            "subject": "Sadakat programımıza hoş geldiniz",
+            "preview": "Bir sonraki alışverişinizde puan kazanmaya başlıyorsunuz."
+          }
+        },
+        "body": {
+          "type": "flow",
+          "attributes": {
+            "name": "{{text.name}}",
+            "definition": {
+              "triggers": [
+                {
+                  "type": "metric",
+                  "id": "{{source.member.enrolled}}"
+                }
+              ],
+              "entry_action_id": "email-1",
+              "actions": [
+                {
+                  "type": "send-email",
+                  "temporary_id": "email-1",
+                  "links": {
+                    "next": null
+                  },
+                  "data": {
+                    "status": "draft",
+                    "message": {
+                      "name": "{{text.email}}",
+                      "subject_line": "{{text.subject}}",
+                      "preview_text": "{{text.preview}}",
+                      "smart_sending_enabled": true,
+                      "transactional": false
+                    }
+                  }
+                }
+              ],
+              "profile_filter": null,
+              "reentry_criteria": {
+                "duration": 1,
+                "unit": "alltime"
+              }
+            }
+          }
+        }
+      },
+      {
+        "key": "TIER_UP",
+        "kind": "FLOW",
+        "name": "New tier reached",
+        "names": {
+          "tr": "Yeni kademeye geçiş",
+          "de": "Neue Stufe erreicht",
+          "fr": "Nouveau niveau atteint"
+        },
+        "events": [
+          "tier.upgraded"
+        ],
+        "sourceKind": "api",
+        "texts": {
+          "en": {
+            "name": "Loyalty · You reached a new tier",
+            "email": "New tier",
+            "subject": "You reached a new tier",
+            "preview": "See what your new tier brings you."
+          },
+          "tr": {
+            "name": "Sadakat · Yeni kademe",
+            "email": "Yeni kademe",
+            "subject": "Yeni kademenize ulaştınız",
+            "preview": "Yeni kademenizin size sunduklarına bakın."
+          }
+        },
+        "body": {
+          "type": "flow",
+          "attributes": {
+            "name": "{{text.name}}",
+            "definition": {
+              "triggers": [
+                {
+                  "type": "metric",
+                  "id": "{{source.tier.upgraded}}"
+                }
+              ],
+              "entry_action_id": "email-1",
+              "actions": [
+                {
+                  "type": "send-email",
+                  "temporary_id": "email-1",
+                  "links": {
+                    "next": null
+                  },
+                  "data": {
+                    "status": "draft",
+                    "message": {
+                      "name": "{{text.email}}",
+                      "subject_line": "{{text.subject}}",
+                      "preview_text": "{{text.preview}}",
+                      "smart_sending_enabled": true,
+                      "transactional": false
+                    }
+                  }
+                }
+              ],
+              "profile_filter": null,
+              "reentry_criteria": null
+            }
+          }
+        }
+      },
+      {
+        "key": "TIER_APPROACHING",
+        "kind": "FLOW",
+        "name": "Close to the next tier",
+        "names": {
+          "tr": "Sonraki kademeye az kaldı",
+          "de": "Nächste Stufe fast erreicht",
+          "fr": "Presque au niveau suivant"
+        },
+        "events": [
+          "tier.approaching"
+        ],
+        "sourceKind": "api",
+        "texts": {
+          "en": {
+            "name": "Loyalty · Close to the next tier",
+            "email": "Close to the next tier",
+            "subject": "You are close to your next tier",
+            "preview": "A little more and you are there."
+          },
+          "tr": {
+            "name": "Sadakat · Sonraki kademeye az kaldı",
+            "email": "Kademeye az kaldı",
+            "subject": "Bir sonraki kademeye az kaldı",
+            "preview": "Küçük bir alışverişle yeni kademeye geçebilirsiniz."
+          }
+        },
+        "body": {
+          "type": "flow",
+          "attributes": {
+            "name": "{{text.name}}",
+            "definition": {
+              "triggers": [
+                {
+                  "type": "metric",
+                  "id": "{{source.tier.approaching}}"
+                }
+              ],
+              "entry_action_id": "email-1",
+              "actions": [
+                {
+                  "type": "send-email",
+                  "temporary_id": "email-1",
+                  "links": {
+                    "next": null
+                  },
+                  "data": {
+                    "status": "draft",
+                    "message": {
+                      "name": "{{text.email}}",
+                      "subject_line": "{{text.subject}}",
+                      "preview_text": "{{text.preview}}",
+                      "smart_sending_enabled": true,
+                      "transactional": false
+                    }
+                  }
+                }
+              ],
+              "profile_filter": null,
+              "reentry_criteria": null
+            }
+          }
+        }
+      },
+      {
+        "key": "POINTS_EXPIRING",
+        "kind": "FLOW",
+        "name": "Points expiring soon",
+        "names": {
+          "tr": "Puanların süresi doluyor",
+          "de": "Punkte verfallen bald",
+          "fr": "Points bientôt expirés"
+        },
+        "events": [
+          "points.expiring"
+        ],
+        "sourceKind": "api",
+        "texts": {
+          "en": {
+            "name": "Loyalty · Your points expire soon",
+            "email": "Points expiring",
+            "subject": "Your points expire soon",
+            "preview": "Use them before they are gone."
+          },
+          "tr": {
+            "name": "Sadakat · Puanların süresi doluyor",
+            "email": "Puan hatırlatması",
+            "subject": "Puanlarınızın süresi doluyor",
+            "preview": "Süresi dolmadan puanlarınızı kullanın."
+          }
+        },
+        "body": {
+          "type": "flow",
+          "attributes": {
+            "name": "{{text.name}}",
+            "definition": {
+              "triggers": [
+                {
+                  "type": "metric",
+                  "id": "{{source.points.expiring}}"
+                }
+              ],
+              "entry_action_id": "email-1",
+              "actions": [
+                {
+                  "type": "send-email",
+                  "temporary_id": "email-1",
+                  "links": {
+                    "next": null
+                  },
+                  "data": {
+                    "status": "draft",
+                    "message": {
+                      "name": "{{text.email}}",
+                      "subject_line": "{{text.subject}}",
+                      "preview_text": "{{text.preview}}",
+                      "smart_sending_enabled": true,
+                      "transactional": false
+                    }
+                  }
+                }
+              ],
+              "profile_filter": null,
+              "reentry_criteria": null
+            }
+          }
+        }
+      },
+      {
+        "key": "REWARD_READY",
+        "kind": "FLOW",
+        "name": "Reward ready",
+        "names": {
+          "tr": "Ödül hazır",
+          "de": "Prämie bereit",
+          "fr": "Récompense prête"
+        },
+        "events": [
+          "reward.issued"
+        ],
+        "sourceKind": "api",
+        "texts": {
+          "en": {
+            "name": "Loyalty · Your reward is ready",
+            "email": "Reward ready",
+            "subject": "Your reward is ready",
+            "preview": "It is waiting for your next visit."
+          },
+          "tr": {
+            "name": "Sadakat · Ödülünüz hazır",
+            "email": "Ödül hazır",
+            "subject": "Ödülünüz hazır",
+            "preview": "Bir sonraki alışverişinizde kullanabilirsiniz."
+          }
+        },
+        "body": {
+          "type": "flow",
+          "attributes": {
+            "name": "{{text.name}}",
+            "definition": {
+              "triggers": [
+                {
+                  "type": "metric",
+                  "id": "{{source.reward.issued}}"
+                }
+              ],
+              "entry_action_id": "email-1",
+              "actions": [
+                {
+                  "type": "send-email",
+                  "temporary_id": "email-1",
+                  "links": {
+                    "next": null
+                  },
+                  "data": {
+                    "status": "draft",
+                    "message": {
+                      "name": "{{text.email}}",
+                      "subject_line": "{{text.subject}}",
+                      "preview_text": "{{text.preview}}",
+                      "smart_sending_enabled": true,
+                      "transactional": false
+                    }
+                  }
+                }
+              ],
+              "profile_filter": null,
+              "reentry_criteria": null
+            }
+          }
+        }
+      },
+      {
+        "key": "NEAR_TIER",
+        "kind": "SEGMENT",
+        "name": "Close to the next tier (last 30 days)",
+        "names": {
+          "tr": "Sonraki kademeye az kalanlar (son 30 gün)",
+          "de": "Kurz vor der nächsten Stufe (letzte 30 Tage)",
+          "fr": "Proches du niveau suivant (30 derniers jours)"
+        },
+        "events": [
+          "tier.approaching",
+          "tier.upgraded"
+        ],
+        "sourceKind": "api",
+        "texts": {
+          "en": {
+            "name": "Loyalty · Close to the next tier"
+          },
+          "tr": {
+            "name": "Sadakat · Sonraki kademeye az kalanlar"
+          }
+        },
+        "body": {
+          "type": "segment",
+          "attributes": {
+            "name": "{{text.name}}",
+            "definition": {
+              "condition_groups": [
+                {
+                  "conditions": [
+                    {
+                      "type": "profile-metric",
+                      "metric_id": "{{source.tier.approaching}}",
+                      "measurement": "count",
+                      "measurement_filter": {
+                        "type": "numeric",
+                        "operator": "greater-than-or-equal",
+                        "value": 1
+                      },
+                      "timeframe_filter": {
+                        "type": "date",
+                        "operator": "in-the-last",
+                        "unit": "day",
+                        "quantity": 30
+                      }
+                    }
+                  ]
+                },
+                {
+                  "conditions": [
+                    {
+                      "type": "profile-metric",
+                      "metric_id": "{{source.tier.upgraded}}",
+                      "measurement": "count",
+                      "measurement_filter": {
+                        "type": "numeric",
+                        "operator": "equals",
+                        "value": 0
+                      },
+                      "timeframe_filter": {
+                        "type": "date",
+                        "operator": "in-the-last",
+                        "unit": "day",
+                        "quantity": 30
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "key": "POINTS_30_DAYS",
+        "kind": "SEGMENT",
+        "name": "Points expiring in 30 days",
+        "names": {
+          "tr": "Puanı 30 gün içinde dolacaklar",
+          "de": "Punkte verfallen in 30 Tagen",
+          "fr": "Points expirant sous 30 jours"
+        },
+        "texts": {
+          "en": {
+            "name": "Loyalty · Points expiring in 30 days"
+          },
+          "tr": {
+            "name": "Sadakat · Puanı 30 gün içinde dolacaklar"
+          }
+        },
+        "body": {
+          "type": "segment",
+          "attributes": {
+            "name": "{{text.name}}",
+            "definition": {
+              "condition_groups": [
+                {
+                  "conditions": [
+                    {
+                      "type": "profile-property",
+                      "property": "properties['Ino Points Expiring At']",
+                      "filter": {
+                        "type": "date",
+                        "operator": "in-the-next",
+                        "unit": "day",
+                        "quantity": 30
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "key": "INACTIVE_60_DAYS",
+        "kind": "SEGMENT",
+        "name": "No purchase for 60 days",
+        "names": {
+          "tr": "60 gündür alışveriş yapmayanlar",
+          "de": "Seit 60 Tagen kein Einkauf",
+          "fr": "Aucun achat depuis 60 jours"
+        },
+        "texts": {
+          "en": {
+            "name": "Loyalty · No purchase for 60 days"
+          },
+          "tr": {
+            "name": "Sadakat · 60 gündür alışveriş yapmayanlar"
+          }
+        },
+        "body": {
+          "type": "segment",
+          "attributes": {
+            "name": "{{text.name}}",
+            "definition": {
+              "condition_groups": [
+                {
+                  "conditions": [
+                    {
+                      "type": "profile-property",
+                      "property": "properties['Ino Loyalty Member']",
+                      "filter": {
+                        "type": "boolean",
+                        "operator": "equals",
+                        "value": true
+                      }
+                    }
+                  ]
+                },
+                {
+                  "conditions": [
+                    {
+                      "type": "profile-property",
+                      "property": "properties['Ino Last Activity At']",
+                      "filter": {
+                        "type": "date",
+                        "operator": "at-least",
+                        "unit": "day",
+                        "quantity": 60
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      }
+    ],
     "operations": {
+      "createFlow": {
+        "request": {
+          "method": "POST",
+          "path": "/api/flows",
+          "body": {
+            "data": {
+              "from": "$root.template.body"
+            }
+          }
+        },
+        "outcomes": [
+          {
+            "status": [
+              401,
+              403
+            ],
+            "result": "connection",
+            "errorCode": "PERMISSION_MISSING"
+          }
+        ],
+        "created": {
+          "from": "$root.response.data.id"
+        }
+      },
+      "createSegment": {
+        "request": {
+          "method": "POST",
+          "path": "/api/segments",
+          "body": {
+            "data": {
+              "from": "$root.template.body"
+            }
+          }
+        },
+        "outcomes": [
+          {
+            "status": [
+              400
+            ],
+            "when": {
+              "path": "$root.response.errors.0.detail",
+              "op": "contains",
+              "value": "does not exist for this company"
+            },
+            "result": "member",
+            "errorCode": "NOT_READY"
+          },
+          {
+            "status": [
+              401,
+              403
+            ],
+            "result": "connection",
+            "errorCode": "PERMISSION_MISSING"
+          }
+        ],
+        "created": {
+          "from": "$root.response.data.id"
+        }
+      },
       "upsertProfile": {
         "request": {
           "method": "POST",
@@ -713,7 +1271,7 @@
           "query": {
             "filter": "and(equals(metric_id,\"{{$root.inbound.sourceId}}\"),greater-or-equal(datetime,{{$root.inbound.from}}))",
             "sort": "datetime",
-            "fields[event]": "datetime",
+            "fields[event]": "datetime,event_properties.Campaign Name,event_properties.Message Name,event_properties.machine_open",
             "page[size]": "500",
             "page[cursor]": "{{$root.inbound.cursor}}"
           }
@@ -739,6 +1297,19 @@
             },
             "profileId": {
               "from": "$this.relationships.profile.data.id"
+            },
+            "subject": {
+              "coalesce": [
+                { "from": "$this.attributes.event_properties.Campaign Name" },
+                { "from": "$this.attributes.event_properties.Message Name" }
+              ],
+              "omit_if_null": true
+            },
+            "automatic": {
+              "coalesce": [
+                { "from": "$this.attributes.event_properties.machine_open" }
+              ],
+              "omit_if_null": true
             }
           }
         },
