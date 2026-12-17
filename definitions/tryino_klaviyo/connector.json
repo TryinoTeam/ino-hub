@@ -3,13 +3,15 @@
   "name": "Klaviyo",
   "vendor": "Tryino",
   "category": "MARKETING",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "schemaVersion": 1,
   "supportLevel": "beta",
-  "description": "Loyalty profiles and events to Klaviyo with the firm's own private API key; unsubscribes and deletions follow.",
+  "description": "Loyalty profiles and events to Klaviyo with the firm's own private API key; unsubscribes and deletions follow. Unsubscribes made in Klaviyo and what members do there (opened an e-mail, clicked a link) come back to Ino.",
   "docsUrl": "https://developers.klaviyo.com/en/reference/api_overview",
   "requires": [
     "marketing",
+    "marketing.listUnsubscribes",
+    "marketing.toolEvents",
     "marketing.consent",
     "marketing.constants",
     "rateLimit"
@@ -112,6 +114,63 @@
       "purchase.returned": "Refunded Order",
       "purchase.cancelled": "Cancelled Order"
     },
+    "toolEvents": [
+      {
+        "key": "email_opened",
+        "name": "Opened an e-mail",
+        "names": {
+          "tr": "E-postayı açtı",
+          "de": "E-Mail geöffnet",
+          "fr": "A ouvert un e-mail"
+        },
+        "source": "Opened Email",
+        "sourceKind": "klaviyo"
+      },
+      {
+        "key": "email_clicked",
+        "name": "Clicked a link in an e-mail",
+        "names": {
+          "tr": "E-postadaki bağlantıya tıkladı",
+          "de": "Link in einer E-Mail angeklickt",
+          "fr": "A cliqué sur un lien dans un e-mail"
+        },
+        "source": "Clicked Email",
+        "sourceKind": "klaviyo"
+      },
+      {
+        "key": "email_bounced",
+        "name": "An e-mail could not be delivered",
+        "names": {
+          "tr": "E-posta ulaşmadı",
+          "de": "E-Mail nicht zustellbar",
+          "fr": "Un e-mail n'a pas pu être remis"
+        },
+        "source": "Bounced Email",
+        "sourceKind": "klaviyo"
+      },
+      {
+        "key": "email_spam",
+        "name": "Marked an e-mail as spam",
+        "names": {
+          "tr": "E-postayı istenmeyen olarak işaretledi",
+          "de": "E-Mail als Spam markiert",
+          "fr": "A signalé un e-mail comme indésirable"
+        },
+        "source": "Marked Email as Spam",
+        "sourceKind": "klaviyo"
+      },
+      {
+        "key": "sms_clicked",
+        "name": "Clicked a link in an SMS",
+        "names": {
+          "tr": "SMS'teki bağlantıya tıkladı",
+          "de": "Link in einer SMS angeklickt",
+          "fr": "A cliqué sur un lien dans un SMS"
+        },
+        "source": "Clicked SMS",
+        "sourceKind": "klaviyo"
+      }
+    ],
     "operations": {
       "upsertProfile": {
         "request": {
@@ -555,6 +614,139 @@
             "errorCode": "PERMISSION_MISSING"
           }
         ]
+      },
+      "listSources": {
+        "request": {
+          "method": "GET",
+          "path": "/api/metrics",
+          "query": {
+            "fields[metric]": "name,integration",
+            "page[cursor]": "{{$root.inbound.cursor}}"
+          }
+        },
+        "outcomes": [
+          {
+            "status": [
+              401,
+              403
+            ],
+            "result": "connection",
+            "errorCode": "PERMISSION_MISSING"
+          }
+        ],
+        "sources": {
+          "each": "$root.response.data",
+          "item": {
+            "id": {
+              "from": "$this.id"
+            },
+            "name": {
+              "from": "$this.attributes.name"
+            },
+            "kind": {
+              "from": "$this.attributes.integration.key",
+              "default": null
+            }
+          }
+        },
+        "next": {
+          "from": "$root.response.links.next",
+          "omit_if_null": true
+        },
+        "nextParam": "page[cursor]"
+      },
+      "listUnsubscribes": {
+        "request": {
+          "method": "GET",
+          "path": "/api/events",
+          "query": {
+            "filter": "and(equals(metric_id,\"{{$root.inbound.sourceId}}\"),greater-or-equal(datetime,{{$root.inbound.from}}))",
+            "sort": "datetime",
+            "fields[event]": "datetime",
+            "page[size]": "500",
+            "page[cursor]": "{{$root.inbound.cursor}}"
+          }
+        },
+        "outcomes": [
+          {
+            "status": [
+              401,
+              403
+            ],
+            "result": "connection",
+            "errorCode": "PERMISSION_MISSING"
+          }
+        ],
+        "channels": [
+          "EMAIL",
+          "SMS"
+        ],
+        "sourceNames": {
+          "EMAIL": "Unsubscribed from Email Marketing",
+          "SMS": "Unsubscribed from SMS Marketing"
+        },
+        "sourceKind": "klaviyo",
+        "events": {
+          "each": "$root.response.data",
+          "item": {
+            "id": {
+              "from": "$this.id"
+            },
+            "at": {
+              "from": "$this.attributes.datetime"
+            },
+            "profileId": {
+              "from": "$this.relationships.profile.data.id"
+            }
+          }
+        },
+        "next": {
+          "from": "$root.response.links.next",
+          "omit_if_null": true
+        },
+        "nextParam": "page[cursor]"
+      },
+      "listToolEvents": {
+        "request": {
+          "method": "GET",
+          "path": "/api/events",
+          "query": {
+            "filter": "and(equals(metric_id,\"{{$root.inbound.sourceId}}\"),greater-or-equal(datetime,{{$root.inbound.from}}))",
+            "sort": "datetime",
+            "fields[event]": "datetime",
+            "page[size]": "500",
+            "page[cursor]": "{{$root.inbound.cursor}}"
+          }
+        },
+        "outcomes": [
+          {
+            "status": [
+              401,
+              403
+            ],
+            "result": "connection",
+            "errorCode": "PERMISSION_MISSING"
+          }
+        ],
+        "events": {
+          "each": "$root.response.data",
+          "item": {
+            "id": {
+              "from": "$this.id"
+            },
+            "at": {
+              "from": "$this.attributes.datetime"
+            },
+            "profileId": {
+              "from": "$this.relationships.profile.data.id"
+            }
+          }
+        },
+        "next": {
+          "from": "$root.response.links.next",
+          "omit_if_null": true
+        },
+        "nextParam": "page[cursor]"
       }
     }
   }
